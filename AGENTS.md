@@ -86,9 +86,11 @@ Check the issue before designing around missing SDK features; do not assume a re
 
 - Verified on Windows against the installed RustGIS 0.7.0 desktop and the `rustgis-cli.exe` in the
   same installation. Other versions and other operating systems are unverified.
-- The GUI checks were driven by PowerShell and UI Automation helpers kept outside this repository,
-  pointed at a throwaway profile. They are not shipped, so a new session must re-author them or
-  repeat the checks by hand.
+- `tests/gui/observe.ps1` is the read-only UI Automation helper now kept in this repository. It
+  prints every control of a running window (name, type, id, enabled, off-screen, bounds) and does
+  not click or type. `tests/gui/README.md` lists the eight checks a release must establish.
+  The 0.1.0 checks used an earlier throwaway version of that helper; the committed one has been
+  syntax-checked and its "no window" path exercised, but not yet a full release pass. Say so.
 - To repeat one: use a scratch profile and the property template in
   `tests/fixtures/columns-properties.geojson` to build a layer with at least eight polygon features
   carrying `note`, `rank`, `status` and `uid`. Then check panel order, `↻` filtering, keyboard
