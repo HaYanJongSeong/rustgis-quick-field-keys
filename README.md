@@ -142,13 +142,14 @@ test or real GUI check, and identify the build used for that evidence.
 
 | Next work | Decision / completion evidence |
 | --- | --- |
-| Full latest-build regression | Reuse existing test roots; record the actual build hash and test exits. |
-| Latest GUI review | Reuse the existing process/profile/polygons; check light/dark, narrow/wide sizes, keyboard and actual displayed labels. |
+| ~~Full latest-build regression~~ | Done for 0.1.0 (`f9cb5610…`): 26 unit tests, six host suites, package-load smoke. |
+| ~~Latest GUI review~~ | Done for 0.1.0 on Windows: light/dark, 1280×800 and 1440×900, keyboard, real Save. Still no user acceptance test. |
 | User-facing labels and help | Replace stale Hold/Capture terminology and autosave warnings with the actual button/action instructions; keep buffer editing distinct from source Save. |
 | Missing QGIS actions | Inspect official host commands for map themes, focused-field locking and selected-feature batch edits. Implement only a verified supported route with target/lock/Undo tests; otherwise retain a documented difference. These features are not yet promised or completed. |
 | QGIS-style expression editor | Await an approved native-editor integration route. Do not reintroduce the rejected field/operator/value form. Direct SQL input and ↻ remain available. |
 | SDK-only parity | Await the upstream trailing-action design; keep lock checkboxes identified as an interim UI. Do not patch the installed host. |
-| Package and publish | After the supported-scope gate, validate the final manifest/module/package, calculate hashes, publish, re-download assets and verify them, then submit the registry entry. Registry submission is not approval. |
+| ~~Package and publish~~ | Done for 0.1.0: `tools/package.py` built the asset, `tools/check_release.py` validated it, the asset was re-downloaded and its hash confirmed, and the registry entry was merged. Registry submission is not approval. |
+| User acceptance testing | **Not done.** The author has not tested the released plugin by hand. This is the main remaining gate before a 0.1.x follow-up. |
 
 Do not rerun completed tests solely to create new evidence folders. Do not count
 the feature-parity audit itself as implementation of the missing actions.

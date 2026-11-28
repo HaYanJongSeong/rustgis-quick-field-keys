@@ -62,6 +62,90 @@ still open with four author comments and no maintainer reply:
 
 Check the issue before designing around missing SDK features; do not assume a reply exists.
 
+## Product requirements (from the user — do not renegotiate)
+
+- The panel is the primary surface. Its order is: target layer → sort/filter and selection scope →
+  navigation → zoom → editing → attributes.
+- No per-preset Apply buttons. Presets are applied by their commands and number shortcuts.
+- Filtering is applied by the single `↻` button, not a long "Apply filter / reload" control.
+- Shown columns are chosen with the eye-icon chooser. Hiding a column must not change its values,
+  preset assignments or locks.
+- Save writes the designated layer's original file immediately, with no confirmation dialog. It is
+  not project Save, and a fake project-level Undo is not an acceptable substitute.
+- Do not emphasise autosave. The panel states only that changes reach the original file when
+  Save is pressed.
+- The requested lock UI is QGIS's trailing per-column lock icon. The SDK cannot draw one yet, so
+  separate lock checkboxes are an interim, documented substitute. Never claim parity.
+- The user **rejected** a simple field/operator/value condition dialog. The goal is a QGIS-style
+  expression editor (editing box, field/value list, function list, help, validation). Until the SDK
+  supports it, direct SQL plus `↻` stays. Do not reintroduce a simplified dialog.
+- Choosing the layer in the panel prepares it automatically. There is no Hold/Capture step, and the
+  active layer stays independent of the edit target.
+
+## Verification environment
+
+- Verified on Windows against the installed RustGIS 0.7.0 desktop and the `rustgis-cli.exe` in the
+  same installation. Other versions and other operating systems are unverified.
+- The GUI checks were driven by PowerShell and UI Automation helpers kept outside this repository,
+  pointed at a throwaway profile. They are not shipped, so a new session must re-author them or
+  repeat the checks by hand.
+- To repeat one: use a scratch profile and the property template in
+  `tests/fixtures/columns-properties.geojson` to build a layer with at least eight polygon features
+  carrying `note`, `rank`, `status` and `uid`. Then check panel order, `↻` filtering, keyboard
+  editing, Undo, Save actually rewriting the file, the column chooser, and light and dark layouts at
+  1280×800 and 1440×900. A screenshot proves only what is visible in it.
+
+## Acceptance criteria (what counts as passing)
+
+A change is acceptable only when all of these hold. Anything not checked stays unclaimed.
+
+1. `cargo fmt --check`, `cargo test`, native Clippy, wasm32 Clippy and a release build all pass.
+2. All six host suites pass, or the change is documented as not touching what they cover.
+3. `tools/check_release.py <package>` prints `RESULT OK`, and with `--registry-scripts` it reports
+   `registry checks 0 problem(s)`.
+4. A rebuilt `plugin.wasm` from a clean clone is byte-identical to the committed one.
+5. The packaged module loads in the installed host and at least runs `state` and one navigation
+   command against a scratch profile.
+6. For UI changes: the panel order, `↻`, keyboard editing, Undo, Save rewriting the file, and the
+   column chooser are each observed once at 1280×800 and once at 1440×900, in light and dark.
+7. Performance: the plugin refuses layers with more than 10,000 features instead of degrading;
+   do not claim speed on larger data without measuring it.
+
+Not acceptable as evidence: a manifest entry, a screenshot of a static state, an earlier build's
+result, or "it compiled".
+
+## Withdrawing a bad release
+
+Published assets and merged registry entries are immutable. To handle a defect:
+
+1. Do not edit or replace the asset or the registry hash.
+2. Fix the code, bump the version in `plugin.json` and `Cargo.toml`, and publish a new release.
+3. Open a new registry pull request with the new URL and hash. The registry accepts one entry per
+   plugin id, so the newer version supersedes the older one.
+4. If the old version must be stopped rather than superseded (for example it corrupts source
+   files), ask the registry maintainers to add it to `blocklist.json` in opengeos/rustgis-plugins
+   — a blocklist entry names the plugin or one package. This is a maintainer action, not something
+   the plugin repository can do alone.
+5. Record the reason in `CHANGELOG`-style notes on the new release so users see why they must update.
+
+## Toolchain used for the 0.1.0 verification
+
+`cargo 1.99.1`, `rustc 1.99.1`, `clippy 0.1.99`, Python 3.14.6, Windows, installed RustGIS 0.7.0.
+Other toolchain versions are untested; pin a newer one only after re-running everything.
+
+## Checking the published state
+
+```sh
+rustgis-cli plugins browse                       # should list quick-field-keys 0.1.0
+RUSTGIS_PLUGINS_DIR=/tmp/qfk-check \
+  rustgis-cli plugins get quick-field-keys       # installs into an isolated folder
+```
+
+The registry entry is `registry/quick-field-keys.json` in opengeos/rustgis-plugins. A merged entry
+is not proof of a working install: verify the download and its hash. Installing from the registry
+was verified on 2026-11-28 — browse listed it, `plugins get` installed
+`quick-field-keys.rgplugin` and `plugins` listed it.
+
 ## Continuing development
 
 1. `cargo test --locked`, Clippy, then the six suites in `DEVELOPMENT.md`. Reuse the existing

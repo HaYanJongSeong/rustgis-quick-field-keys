@@ -63,7 +63,7 @@ values; the suite writes its own geometries.
 ## Package and release
 
 A package is a plain zip with fixed entry order and timestamps, so the same inputs give the
-same bytes. Save this as `make_package.py` and run it from the repository root:
+same bytes. `tools/package.py` does this; the equivalent snippet is:
 
 ```python
 import io, zipfile
@@ -84,10 +84,16 @@ Path("quick-field-keys-0.1.0.rgplugin").write_bytes(buf.getvalue())
 Then hash it and validate it against the registry's own checks:
 
 ```sh
-sha256sum quick-field-keys-0.1.0.rgplugin
+python -B tools/package.py                      # writes quick-field-keys-<version>.rgplugin
+python -B tools/check_release.py quick-field-keys-0.1.0.rgplugin
 git clone https://github.com/opengeos/rustgis-plugins
-python -B -c "import json,sys; sys.path.insert(0,'rustgis-plugins/scripts'); import build; m=json.load(open('plugin.json',encoding='utf-8')); build.problems.clear(); [c(m,'plugin.json') for c in (build.check_manifest,build.check_tab,build.check_panel)]; build.check_module(open('plugin.wasm','rb').read(),'plugin.wasm'); print(build.problems); assert not build.problems"
+python -B tools/check_release.py quick-field-keys-0.1.0.rgplugin --registry-scripts rustgis-plugins/scripts
 ```
+
+`tools/package.py` refuses to overwrite an existing file and verifies that two builds of the
+same inputs are identical. `tools/check_release.py` fails when `plugin.json` and `Cargo.toml`
+declare different versions, when an archive entry differs from the working tree, or when the
+registry's own validators report a problem.
 
 Release order: commit and push `main`, create the release with the package as its asset
 (`gh release create vX.Y.Z quick-field-keys-X.Y.Z.rgplugin`), then add
