@@ -1,0 +1,46 @@
+{
+  "id": "quick-field-keys",
+  "version": "0.1.0",
+  "release": "v0.1.0",
+  "commit": "bd2c355fb9c6911de89f1d5b3c187f040b248191",
+  "asset": {
+    "bytes": 181805,
+    "sha256": "b20c22e05fc690f46eeb61d49ec322b1767933a5a4b832e8c5884e9e4ce27046"
+  },
+  "entries": [
+    {
+      "name": "plugin.json",
+      "bytes": 11504,
+      "sha256": "248a93de30198481a9926ea97253e1673d64b63993e33ea986639a4977656275",
+      "line_endings": "mixed",
+      "sha256_lf": "87a6a792b24e0d4f9ec8f53addc2623c54e49429894b42ec625a81058fed4a08"
+    },
+    {
+      "name": "plugin.wasm",
+      "bytes": 483604,
+      "sha256": "f9cb5610eba32de6485c63ce5c88fceff79b4883f79f3d2dc0e9f233d257e640",
+      "line_endings": "binary"
+    },
+    {
+      "name": "README.md",
+      "bytes": 10838,
+      "sha256": "9e3847e894aade601d181cf91fc9abbe4448d69b696fe04a14a3845c61f37dd7",
+      "line_endings": "lf",
+      "sha256_lf": "9e3847e894aade601d181cf91fc9abbe4448d69b696fe04a14a3845c61f37dd7"
+    },
+    {
+      "name": "LICENSE",
+      "bytes": 34674,
+      "sha256": "fb981668c18a279e285fc4d83fba1e836cc84dd4daa73c9697d3cfd2d8aca6e0",
+      "line_endings": "lf",
+      "sha256_lf": "fb981668c18a279e285fc4d83fba1e836cc84dd4daa73c9697d3cfd2d8aca6e0"
+    },
+    {
+      "name": "LICENSE.FeatureNavEd",
+      "bytes": 1088,
+      "sha256": "8177701ea5fd3adc71bd681a381341660498ff95e8dcb9279a95b8a2b7105aee",
+      "line_endings": "crlf",
+      "sha256_lf": "7740c28ba251a7bbf708d223fead1bcdd926e75a71886a1537659d59b03f9d93"
+    }
+  ]
+}

@@ -97,6 +97,12 @@ once from one tree and never rebuilt. To compare a rebuild, compare entry conten
 working tree — `tools/check_release.py` does exactly that — rather than comparing ZIP hashes.
 `plugin.wasm` is unaffected and stays byte-identical.
 
+Verify the published asset against the record instead of rebuilding it:
+
+```sh
+python -B tools/check_release.py --asset quick-field-keys-0.1.0.rgplugin
+```
+
 `tools/package.py` refuses to overwrite an existing file and verifies that two builds of the
 same inputs are identical. `tools/check_release.py` fails when `plugin.json` and `Cargo.toml`
 declare different versions, when an archive entry differs from the working tree, or when the

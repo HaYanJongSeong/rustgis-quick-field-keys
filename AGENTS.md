@@ -133,6 +133,27 @@ Published assets and merged registry entries are immutable. To handle a defect:
 `cargo 1.99.1`, `rustc 1.99.1`, `clippy 0.1.99`, Python 3.14.6, Windows, installed RustGIS 0.7.0.
 Other toolchain versions are untested; pin a newer one only after re-running everything.
 
+## Verifying a published asset
+
+The release record `release/<version>.json` holds the published archive's SHA-256 and every
+entry's bytes, plus the release commit. It is the authority for "is this asset the one we
+published", because archive bytes cannot be rebuilt exactly (timestamps, and line endings that
+followed the build checkout).
+
+```sh
+git fetch --tags
+curl -LO https://github.com/HaYanJongSeong/rustgis-quick-field-keys/releases/download/v0.1.0/quick-field-keys-0.1.0.rgplugin
+python -B tools/check_release.py --asset quick-field-keys-0.1.0.rgplugin
+```
+
+That prints `RESULT OK` only when the archive hash, the entry list and every entry match the
+record. To rebuild instead, check out the release commit first: `git worktree add --detach /tmp/rel
+v0.1.0`, then run `tools/package.py` there; the result matches the record entry-for-entry, with
+line-ending notes only.
+
+A new release must add its own `release/<version>.json`; copy the shape of the existing one and
+fill it from the archive you actually publish.
+
 ## Checking the published state
 
 ```sh
@@ -170,3 +191,10 @@ was verified on 2026-11-28 — browse listed it, `plugins get` installed
 - Feature Undo covers only this plugin's last edit group, is capped at 4,000 UTF-8 bytes, and
   is cleared by Save, a target change or a navigation rebuild. Presets, drafts and Undo history
   are session-only; only column names are persisted.
+
+## 자동 검사(CI)
+
+워크플로 파일은 GitHub 토큰에 `workflow` 스코프가 있어야 푸시된다. 현재 토큰에는 없으므로 CI를
+쓰지 않고, 위 명령들을 손으로 돌린다. CI를 켜려면 `gh auth refresh -s workflow`로 스코프를
+추가한 뒤 `.github/workflows/`에 같은 단계를 넣는다. 호스트 시험(RustGIS 설치·QGIS)은 CI에서
+돌릴 수 없으므로 어차피 수동 게이트다.

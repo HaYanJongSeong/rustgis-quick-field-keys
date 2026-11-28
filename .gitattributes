@@ -1,0 +1,8 @@
+# Normalize text to LF in the repository and in every checkout, so a rebuilt package matches
+# the published one apart from archive timestamps.
+* text=auto eol=lf
+
+*.wasm binary
+*.png binary
+*.zip binary
+*.rgplugin binary

@@ -1,20 +1,25 @@
-"""Check a release before publishing. Run from the repository root.
+"""Check a release before publishing, or verify an already published asset.
 
-    python -B tools/check_release.py [package.rgplugin] [--registry-scripts PATH]
+    python -B tools/check_release.py                          # tree only
+    python -B tools/check_release.py PKG.rgplugin             # tree + new package
+    python -B tools/check_release.py PKG.rgplugin --registry-scripts ../rustgis-plugins/scripts
+    python -B tools/check_release.py --asset PKG.rgplugin     # verify a published asset
 
-Checks, in order:
-  * plugin.json and Cargo.toml declare the same version (a version bump must change both);
-  * the entry declared by the manifest exists and its SHA-256 is printed;
-  * the package, when given, contains exactly the five release entries and each entry is
-    byte-identical to the working tree file;
-  * the manifest, tab and panel pass the registry's own validators, and the module loads,
-    when a clone of opengeos/rustgis-plugins is named with --registry-scripts.
+`--asset` checks the file against `release/<version>.json` when that record exists: its overall
+SHA-256, its entry list and every entry's bytes. Without a record it compares normalized content
+against the working tree, so a checkout with different line endings does not produce a false
+failure.
+
+When a package is checked against the working tree, differences that are only CRLF versus LF are
+reported as `note:` and do not fail, because line endings depend on the checkout while the
+published asset is fixed.
 
 Exit status is 0 only when every check passes.
 """
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import re
 import sys
@@ -22,6 +27,7 @@ import zipfile
 from pathlib import Path
 
 ENTRIES = ["plugin.json", "plugin.wasm", "README.md", "LICENSE", "LICENSE.FeatureNavEd"]
+BINARY = (".wasm", ".png", ".zip", ".rgplugin")
 
 
 def cargo_version(root: Path) -> str | None:
@@ -30,11 +36,84 @@ def cargo_version(root: Path) -> str | None:
     return match.group(1) if match else None
 
 
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def normalized(data: bytes) -> bytes:
+    return data.replace(b"\r\n", b"\n")
+
+
+def read_package(path: Path) -> tuple[list[str], dict[str, bytes]]:
+    with zipfile.ZipFile(path) as archive:
+        if archive.testzip() is not None:
+            raise ValueError("archive failed its CRC check")
+        names = archive.namelist()
+        return names, {name: archive.read(name) for name in names}
+
+
+def check_asset_against_record(root: Path, package: Path, manifest: dict, problems: list[str]) -> None:
+    data = package.read_bytes()
+    recorded_asset = manifest["asset"]
+    print(f"record sha256  {recorded_asset['sha256']}")
+    print(f"asset  sha256  {sha256(data)}")
+    if len(data) != recorded_asset["bytes"]:
+        problems.append(f"asset is {len(data)} bytes, record says {recorded_asset['bytes']}")
+    if sha256(data) != recorded_asset["sha256"]:
+        problems.append("asset SHA-256 differs from the release record")
+    try:
+        names, entries = read_package(package)
+    except (ValueError, zipfile.BadZipFile) as error:
+        problems.append(f"cannot read the asset: {error}")
+        return
+    recorded = manifest["entries"]
+    if names != [entry["name"] for entry in recorded]:
+        problems.append(f"entry list {names} differs from the record")
+    for entry in recorded:
+        name = entry["name"]
+        if name not in entries:
+            problems.append(f"entry missing from asset: {name}")
+            continue
+        digest = sha256(entries[name])
+        if len(entries[name]) != entry["bytes"] or digest != entry["sha256"]:
+            problems.append(f"entry differs from the record: {name}")
+        elif entry["line_endings"] != "binary" and sha256(normalized(entries[name])) != entry["sha256_lf"]:
+            problems.append(f"entry normalized content differs from the record: {name}")
+    print(f"entries checked {len(recorded)}")
+
+
+def check_package_against_tree(root: Path, package: Path, problems: list[str]) -> None:
+    data = package.read_bytes()
+    print(f"package bytes  {len(data)}")
+    print(f"package sha256 {sha256(data)}")
+    try:
+        names, entries = read_package(package)
+    except (ValueError, zipfile.BadZipFile) as error:
+        problems.append(f"cannot read the package: {error}")
+        return
+    if names != ENTRIES:
+        problems.append(f"package entries are {names}, expected {ENTRIES}")
+    for name in ENTRIES:
+        source = root / name
+        if name not in entries or not source.is_file():
+            continue
+        source_bytes = source.read_bytes()
+        if entries[name] == source_bytes:
+            continue
+        if name.lower().endswith(BINARY):
+            problems.append(f"package entry differs from the working tree file: {name}")
+        elif normalized(entries[name]) == normalized(source_bytes):
+            print(f"note: {name} differs only in line endings")
+        else:
+            problems.append(f"package entry content differs from the working tree file: {name}")
+
+
 def main(argv: list[str]) -> int:
     root = Path(__file__).resolve().parents[1]
     problems: list[str] = []
     package: Path | None = None
     registry: Path | None = None
+    asset_mode = False
     args = argv[1:]
     while args:
         arg = args.pop(0)
@@ -43,6 +122,8 @@ def main(argv: list[str]) -> int:
                 print("--registry-scripts needs a path", file=sys.stderr)
                 return 2
             registry = Path(args.pop(0))
+        elif arg == "--asset":
+            asset_mode = True
         elif package is None:
             package = Path(arg)
         else:
@@ -64,32 +145,24 @@ def main(argv: list[str]) -> int:
     if not module.is_file():
         problems.append(f"declared entry is missing: {entry}")
     else:
-        digest = hashlib.sha256(module.read_bytes()).hexdigest()
         print(f"module bytes  {module.stat().st_size}")
-        print(f"module sha256 {digest}")
+        print(f"module sha256 {sha256(module.read_bytes())}")
 
+    record = root / "release" / f"{manifest['version']}.json"
     if package is not None:
         if not package.is_file():
             problems.append(f"package not found: {package}")
+        elif asset_mode and record.is_file():
+            check_asset_against_record(root, package, json.loads(record.read_text(encoding="utf-8")), problems)
         else:
-            data = package.read_bytes()
-            print(f"package bytes  {len(data)}")
-            print(f"package sha256 {hashlib.sha256(data).hexdigest()}")
-            try:
-                with zipfile.ZipFile(package) as archive:
-                    if archive.testzip() is not None:
-                        problems.append("package failed its CRC check")
-                    names = archive.namelist()
-                    if names != ENTRIES:
-                        problems.append(f"package entries are {names}, expected {ENTRIES}")
-                    for name in ENTRIES:
-                        source = root / name
-                        if name in names and source.is_file() and archive.read(name) != source.read_bytes():
-                            problems.append(f"package entry is not the working tree file: {name}")
-            except zipfile.BadZipFile:
-                problems.append("package is not a readable zip archive")
+            if asset_mode:
+                print(f"note: no release record at {record.relative_to(root)}; comparing to the working tree")
+            check_package_against_tree(root, package, problems)
+    elif record.is_file():
+        recorded = json.loads(record.read_text(encoding="utf-8"))
+        print(f"release record {record.relative_to(root)} -> {recorded['asset']['sha256']}")
 
-    if registry is not None:
+    if registry is not None and module.is_file():
         sys.path.insert(0, str(registry))
         try:
             import build  # type: ignore[import-not-found]
