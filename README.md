@@ -1,5 +1,9 @@
 # Quick Field Keys for RustGIS
 
+New to this repository? Read `AGENTS.md` for the current release state, what was and was
+not verified, and the rules for changes; `DEVELOPMENT.md` covers building, testing and
+releasing.
+
 Version 0.1.0, official-SDK supported scope. **Not full QGIS feature parity.**
 The required lock/unlock icon beside each attribute input is not implemented.
 The current separate lock-checkbox form is an interim alternative, not QGIS UI
