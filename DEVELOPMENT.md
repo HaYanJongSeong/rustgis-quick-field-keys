@@ -90,6 +90,13 @@ git clone https://github.com/opengeos/rustgis-plugins
 python -B tools/check_release.py quick-field-keys-0.1.0.rgplugin --registry-scripts rustgis-plugins/scripts
 ```
 
+Package bytes follow the working tree's line endings: a clone with `core.autocrlf=true` writes
+CRLF into the archive, a checkout with `false` writes LF, and the same commit therefore gives
+different bytes and hashes. Measured on `plugin.json` and `LICENSE`. The published asset is built
+once from one tree and never rebuilt. To compare a rebuild, compare entry contents against the
+working tree — `tools/check_release.py` does exactly that — rather than comparing ZIP hashes.
+`plugin.wasm` is unaffected and stays byte-identical.
+
 `tools/package.py` refuses to overwrite an existing file and verifies that two builds of the
 same inputs are identical. `tools/check_release.py` fails when `plugin.json` and `Cargo.toml`
 declare different versions, when an archive entry differs from the working tree, or when the

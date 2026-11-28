@@ -154,7 +154,9 @@ was verified on 2026-11-28 — browse listed it, `plugins get` installed
    `src/sql_builder*.rs` is test-only because the release uses host-side SQL.
 3. Rebuild `plugin.wasm`, commit it, bump `version` in `plugin.json` **and** `Cargo.toml`.
 4. Run `tests/cli_smoke.py` with `QFK_TEST_PLUGIN` pointing at the new package.
-5. Publish a new release tag and open a new registry pull request with the new URL and hash.
+5. Package and check with `python -B tools/package.py` and
+   `python -B tools/check_release.py <package> --registry-scripts <clone>/scripts`.
+6. Publish a new release tag and open a new registry pull request with the new URL and hash.
 
 ## Rules for changes
 
