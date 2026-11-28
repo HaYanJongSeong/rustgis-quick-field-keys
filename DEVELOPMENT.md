@@ -100,8 +100,12 @@ working tree — `tools/check_release.py` does exactly that — rather than comp
 Verify the published asset against the record instead of rebuilding it:
 
 ```sh
-python -B tools/check_release.py --asset quick-field-keys-0.1.0.rgplugin
+python -B tools/check_release.py --asset quick-field-keys-0.1.0.rgplugin            # current version
+python -B tools/check_release.py --asset old.rgplugin --record 0.1.0               # an older release
+python -B tools/check_release.py --asset rebuilt.rgplugin --record 0.1.0 --allow-rebuild
 ```
+
+The toolchain is pinned by `rust-toolchain.toml`; `cargo` selects it automatically.
 
 `tools/package.py` refuses to overwrite an existing file and verifies that two builds of the
 same inputs are identical. `tools/check_release.py` fails when `plugin.json` and `Cargo.toml`

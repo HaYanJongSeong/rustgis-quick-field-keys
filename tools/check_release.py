@@ -1,25 +1,28 @@
-"""Check a release before publishing, or verify an already published asset.
+"""Check a release before publishing, or verify a published or rebuilt asset.
 
-    python -B tools/check_release.py                          # tree only
-    python -B tools/check_release.py PKG.rgplugin             # tree + new package
+    python -B tools/check_release.py                                  # tree only
+    python -B tools/check_release.py PKG.rgplugin                     # tree + new package
     python -B tools/check_release.py PKG.rgplugin --registry-scripts ../rustgis-plugins/scripts
-    python -B tools/check_release.py --asset PKG.rgplugin     # verify a published asset
+    python -B tools/check_release.py --asset PKG.rgplugin             # verify a published asset
+    python -B tools/check_release.py --asset PKG.rgplugin --record 0.1.0
+    python -B tools/check_release.py --asset PKG.rgplugin --allow-rebuild
 
-`--asset` checks the file against `release/<version>.json` when that record exists: its overall
-SHA-256, its entry list and every entry's bytes. Without a record it compares normalized content
-against the working tree, so a checkout with different line endings does not produce a false
-failure.
+`--asset` compares the file with `release/<version>.json`, taken from `--record` when given and
+otherwise from the version in `plugin.json`. That makes an older release verifiable after a version
+bump. `--allow-rebuild` treats the archive hash and size as notes, so a package rebuilt from the
+release commit can be compared entry by entry; entry content must still match.
 
-When a package is checked against the working tree, differences that are only CRLF versus LF are
-reported as `note:` and do not fail, because line endings depend on the checkout while the
-published asset is fixed.
+When the record's version is the working tree's version, the committed module must also match the
+record's module entry, so drift between the repository and the published asset is reported.
+
+Differences that are only CRLF versus LF are reported as `note:` and do not fail, because line
+endings depend on the checkout while a published asset is fixed.
 
 Exit status is 0 only when every check passes.
 """
 from __future__ import annotations
 
 import hashlib
-import io
 import json
 import re
 import sys
@@ -52,21 +55,29 @@ def read_package(path: Path) -> tuple[list[str], dict[str, bytes]]:
         return names, {name: archive.read(name) for name in names}
 
 
-def check_asset_against_record(root: Path, package: Path, manifest: dict, problems: list[str]) -> None:
+def check_against_record(package: Path, record: dict, strict_asset: bool, problems: list[str]) -> set[str]:
     data = package.read_bytes()
-    recorded_asset = manifest["asset"]
+    recorded_asset = record["asset"]
+    print(f"record version {record['version']}")
     print(f"record sha256  {recorded_asset['sha256']}")
     print(f"asset  sha256  {sha256(data)}")
     if len(data) != recorded_asset["bytes"]:
-        problems.append(f"asset is {len(data)} bytes, record says {recorded_asset['bytes']}")
+        message = f"asset is {len(data)} bytes, record says {recorded_asset['bytes']}"
+        if strict_asset:
+            problems.append(message)
+        else:
+            print(f"note: {message} (expected for a rebuild)")
     if sha256(data) != recorded_asset["sha256"]:
-        problems.append("asset SHA-256 differs from the release record")
+        if strict_asset:
+            problems.append("asset SHA-256 differs from the release record")
+        else:
+            print("note: asset SHA-256 differs from the record (expected for a rebuild)")
     try:
         names, entries = read_package(package)
     except (ValueError, zipfile.BadZipFile) as error:
         problems.append(f"cannot read the asset: {error}")
-        return
-    recorded = manifest["entries"]
+        return set()
+    recorded = record["entries"]
     if names != [entry["name"] for entry in recorded]:
         problems.append(f"entry list {names} differs from the record")
     for entry in recorded:
@@ -74,12 +85,15 @@ def check_asset_against_record(root: Path, package: Path, manifest: dict, proble
         if name not in entries:
             problems.append(f"entry missing from asset: {name}")
             continue
-        digest = sha256(entries[name])
-        if len(entries[name]) != entry["bytes"] or digest != entry["sha256"]:
-            problems.append(f"entry differs from the record: {name}")
-        elif entry["line_endings"] != "binary" and sha256(normalized(entries[name])) != entry["sha256_lf"]:
-            problems.append(f"entry normalized content differs from the record: {name}")
+        body = entries[name]
+        if len(body) == entry["bytes"] and sha256(body) == entry["sha256"]:
+            continue
+        if entry["line_endings"] != "binary" and sha256(normalized(body)) == entry["sha256_lf"]:
+            print(f"note: {name} differs only in line endings")
+            continue
+        problems.append(f"entry differs from the record: {name}")
     print(f"entries checked {len(recorded)}")
+    return set(names)
 
 
 def check_package_against_tree(root: Path, package: Path, problems: list[str]) -> None:
@@ -113,7 +127,9 @@ def main(argv: list[str]) -> int:
     problems: list[str] = []
     package: Path | None = None
     registry: Path | None = None
+    record_arg: str | None = None
     asset_mode = False
+    allow_rebuild = False
     args = argv[1:]
     while args:
         arg = args.pop(0)
@@ -122,8 +138,15 @@ def main(argv: list[str]) -> int:
                 print("--registry-scripts needs a path", file=sys.stderr)
                 return 2
             registry = Path(args.pop(0))
+        elif arg == "--record":
+            if not args:
+                print("--record needs a version or a path", file=sys.stderr)
+                return 2
+            record_arg = args.pop(0)
         elif arg == "--asset":
             asset_mode = True
+        elif arg == "--allow-rebuild":
+            allow_rebuild = True
         elif package is None:
             package = Path(arg)
         else:
@@ -148,19 +171,37 @@ def main(argv: list[str]) -> int:
         print(f"module bytes  {module.stat().st_size}")
         print(f"module sha256 {sha256(module.read_bytes())}")
 
-    record = root / "release" / f"{manifest['version']}.json"
+    if record_arg is None:
+        record_path = root / "release" / f"{manifest['version']}.json"
+    elif re.fullmatch(r"\d+\.\d+\.\d+", record_arg):
+        record_path = root / "release" / f"{record_arg}.json"
+    else:
+        record_path = Path(record_arg)
+        if not record_path.is_absolute():
+            record_path = root / record_path
+
+    record: dict | None = None
+    if record_path.is_file():
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+        print(f"release record {record_path.name}")
+        if module.is_file() and record["version"] == manifest["version"]:
+            recorded_module = next((e for e in record["entries"] if e["name"] == entry), None)
+            if recorded_module is None:
+                problems.append(f"record has no {entry} entry")
+            elif sha256(module.read_bytes()) != recorded_module["sha256"]:
+                problems.append(f"committed {entry} differs from the published record")
+    elif asset_mode:
+        problems.append(f"release record not found: {record_path}")
+    else:
+        print(f"note: no release record at {record_path.relative_to(root) if record_path.is_relative_to(root) else record_path}")
+
     if package is not None:
         if not package.is_file():
             problems.append(f"package not found: {package}")
-        elif asset_mode and record.is_file():
-            check_asset_against_record(root, package, json.loads(record.read_text(encoding="utf-8")), problems)
+        elif asset_mode and record is not None:
+            check_against_record(package, record, strict_asset=not allow_rebuild, problems=problems)
         else:
-            if asset_mode:
-                print(f"note: no release record at {record.relative_to(root)}; comparing to the working tree")
             check_package_against_tree(root, package, problems)
-    elif record.is_file():
-        recorded = json.loads(record.read_text(encoding="utf-8"))
-        print(f"release record {record.relative_to(root)} -> {recorded['asset']['sha256']}")
 
     if registry is not None and module.is_file():
         sys.path.insert(0, str(registry))

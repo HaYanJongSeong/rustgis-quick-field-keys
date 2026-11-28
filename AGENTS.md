@@ -147,9 +147,21 @@ python -B tools/check_release.py --asset quick-field-keys-0.1.0.rgplugin
 ```
 
 That prints `RESULT OK` only when the archive hash, the entry list and every entry match the
-record. To rebuild instead, check out the release commit first: `git worktree add --detach /tmp/rel
-v0.1.0`, then run `tools/package.py` there; the result matches the record entry-for-entry, with
-line-ending notes only.
+record. Add `--record 0.1.0` to check an older release after a version bump.
+
+To rebuild instead, check out the release commit and copy the tool there, because `tools/` was
+committed after the 0.1.0 tag:
+
+```sh
+git worktree add --detach /tmp/rel v0.1.0
+cp -r tools /tmp/rel/
+(cd /tmp/rel && python -B tools/package.py /tmp/rebuilt.rgplugin)
+python -B tools/check_release.py --asset /tmp/rebuilt.rgplugin --record 0.1.0 --allow-rebuild
+```
+
+`--allow-rebuild` reports the archive hash and size as notes and still fails on any entry content
+that differs. Measured on 2026-11-28: `RESULT OK` with line-ending notes only. A rebuild of the
+current `main` is not expected to match, because the README changed after the release.
 
 A new release must add its own `release/<version>.json`; copy the shape of the existing one and
 fill it from the archive you actually publish.
