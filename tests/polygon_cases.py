@@ -8,6 +8,8 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 source = ROOT / "test-artifacts/gui-columns-apply/qfk-ui-fixture.geojson"
+if not source.is_file():
+    source = ROOT / "tests/fixtures/columns-properties.geojson"
 source_hash = hashlib.sha256(source.read_bytes()).hexdigest()
 copied = json.loads(source.read_text(encoding="utf-8"))["features"]
 existing = [p for p in (ROOT / "test-artifacts").glob("polygon-examples-*")
