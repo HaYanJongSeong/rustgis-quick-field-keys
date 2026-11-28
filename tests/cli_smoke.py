@@ -10,7 +10,7 @@ from native_ui_cases import check_settings_controls
 from no_capture_cases import check_no_capture, check_manifest, check_captured_controls
 
 ROOT = Path(__file__).resolve().parents[1]
-CLI = "C:/Program Files/RustGIS/rustgis-cli.exe"
+CLI = os.environ.get("QFK_CLI", "C:/Program Files/RustGIS/rustgis-cli.exe")
 PLUGIN = os.environ.get("QFK_TEST_PLUGIN", str(ROOT))
 if Path(PLUGIN).is_dir():
     manifest = json.loads((Path(PLUGIN) / "plugin.json").read_text(encoding="utf-8"))

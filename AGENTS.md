@@ -86,6 +86,8 @@ Check the issue before designing around missing SDK features; do not assume a re
 
 - Verified on Windows against the installed RustGIS 0.7.0 desktop and the `rustgis-cli.exe` in the
   same installation. Other versions and other operating systems are unverified.
+- The suites find the CLI at `C:/Program Files/RustGIS/rustgis-cli.exe`; `QFK_CLI` overrides it,
+  so another install path or platform needs no source edit.
 - `tests/gui/observe.ps1` is the read-only UI Automation helper now kept in this repository. It
   prints every control of a running window (name, type, id, enabled, off-screen, bounds) and does
   not click or type. `tests/gui/README.md` lists the eight checks a release must establish.

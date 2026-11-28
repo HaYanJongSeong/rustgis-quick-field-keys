@@ -18,7 +18,7 @@ paths = [run/"polygon-grid.geojson",run/"polygon-triangles.geojson"]
 before = [hashlib.sha256(p.read_bytes()).hexdigest() for p in paths]
 env = dict(os.environ, **{f"RUSTGIS_{key}":str(run/value) for key,value in
     [("CONFIG_DIR","config"),("APP_DATA_DIR","data"),("CACHE_DIR","cache"),("PLUGINS_DIR","plugins")]})
-args = ["C:/Program Files/RustGIS/rustgis-cli.exe","mcp","--yes","--no-plugins","--plugin",str(ROOT)]
+args = [os.environ.get("QFK_CLI", "C:/Program Files/RustGIS/rustgis-cli.exe"),"mcp","--yes","--no-plugins","--plugin",str(ROOT)]
 for path in paths:
     args.extend(["--data",str(path)])
 process = subprocess.Popen(args,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,

@@ -19,7 +19,7 @@ for name in ["columns-a", "columns-b"]:
         for i in range(3)]}), encoding="utf-8")
     paths.append(path)
 originals = [p.read_bytes() for p in paths]
-args = ["C:/Program Files/RustGIS/rustgis-cli.exe", "mcp", "--yes", "--no-plugins", "--plugin", str(ROOT)]
+args = [os.environ.get("QFK_CLI", "C:/Program Files/RustGIS/rustgis-cli.exe"), "mcp", "--yes", "--no-plugins", "--plugin", str(ROOT)]
 for path in paths:
     args.extend(["--data",str(path)])
 env = dict(os.environ,RUSTGIS_CONFIG_DIR=str(run/"config"),RUSTGIS_APP_DATA_DIR=str(run/"data"),

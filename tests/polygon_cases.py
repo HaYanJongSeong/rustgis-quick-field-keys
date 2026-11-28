@@ -40,7 +40,7 @@ for name, count in [("polygon-grid", 8), ("polygon-triangles", 4)]:
     path.write_text(json.dumps({"type":"FeatureCollection","features":features}), encoding="utf-8")
     paths.append(path)
     originals.append(path.read_bytes())
-args = ["C:/Program Files/RustGIS/rustgis-cli.exe","mcp","--yes","--no-plugins","--plugin",str(ROOT)]
+args = [os.environ.get("QFK_CLI", "C:/Program Files/RustGIS/rustgis-cli.exe"),"mcp","--yes","--no-plugins","--plugin",str(ROOT)]
 for path in paths:
     args.extend(["--data",str(path)])
 env = dict(os.environ, RUSTGIS_PLUGINS_DIR=str(run/"plugins"),

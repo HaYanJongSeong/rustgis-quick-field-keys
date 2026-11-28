@@ -7,7 +7,7 @@ import subprocess
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
-CLI = "C:/Program Files/RustGIS/rustgis-cli.exe"
+CLI = os.environ.get("QFK_CLI", "C:/Program Files/RustGIS/rustgis-cli.exe")
 run = Path(os.environ["QFK_TEST_ROOT"]) if "QFK_TEST_ROOT" in os.environ else ROOT / "test-artifacts" / ("auto-" + uuid.uuid4().hex)
 run.mkdir(parents=True, exist_ok=True)
 sources = []

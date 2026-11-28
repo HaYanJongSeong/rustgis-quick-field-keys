@@ -8,8 +8,8 @@ without the original author's machine.
 
 - Rust with the `wasm32-unknown-unknown` target: `rustup target add wasm32-unknown-unknown`
 - RustGIS 0.7.0 or newer installed (the manifest declares `"minRustgisVersion": "0.7.0"`).
-  The suites use `C:/Program Files/RustGIS/rustgis-cli.exe`; adjust the `CLI` constant in
-  `tests/*.py` for another platform or install path.
+  The suites look for `C:/Program Files/RustGIS/rustgis-cli.exe`. Set `QFK_CLI` to use another
+  install path or platform, for example `QFK_CLI=/opt/rustgis/rustgis-cli`.
 - Python 3.11+ for the Python suites (standard library only).
 
 ## Build

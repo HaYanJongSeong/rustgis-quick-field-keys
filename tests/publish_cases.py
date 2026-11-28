@@ -22,7 +22,7 @@ originals = [p.read_bytes() for p in sources]
 env = dict(os.environ, RUSTGIS_PLUGINS_DIR=str(run / "plugins"),
            RUSTGIS_CONFIG_DIR=str(run / "config"), RUSTGIS_APP_DATA_DIR=str(run / "data"),
            RUSTGIS_CACHE_DIR=str(run / "cache"))
-args = ["C:/Program Files/RustGIS/rustgis-cli.exe", "mcp", "--yes", "--no-plugins", "--plugin", str(ROOT)]
+args = [os.environ.get("QFK_CLI", "C:/Program Files/RustGIS/rustgis-cli.exe"), "mcp", "--yes", "--no-plugins", "--plugin", str(ROOT)]
 for path in sources:
     args.extend(["--data", str(path)])
 process = subprocess.Popen(args, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
