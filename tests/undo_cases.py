@@ -4,10 +4,15 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 fixtures = [p for p in (ROOT/"test-artifacts").glob("polygon-examples-*")
     if (p/"polygon-grid.geojson").is_file() and (p/"polygon-triangles.geojson").is_file()]
+if not fixtures:
+    subprocess.run([sys.executable,"-B",str(ROOT/"tests/polygon_cases.py")],cwd=ROOT,check=True)
+    fixtures = [p for p in (ROOT/"test-artifacts").glob("polygon-examples-*")
+        if (p/"polygon-grid.geojson").is_file() and (p/"polygon-triangles.geojson").is_file()]
 run = max(fixtures,key=lambda p:p.stat().st_mtime_ns)
 paths = [run/"polygon-grid.geojson",run/"polygon-triangles.geojson"]
 before = [hashlib.sha256(p.read_bytes()).hexdigest() for p in paths]
